@@ -44,6 +44,7 @@ export const cygd = {
   id: 'CYGD',
   name: 'Goderich',
   origin,
+  elevationFtAsl: 709,
   operations: 'Goderich Regional Airport · Uncontrolled / ATF',
   arrivalLabel: 'Arrival sector',
   arrivals: sectors,

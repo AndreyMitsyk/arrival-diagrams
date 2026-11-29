@@ -38,6 +38,7 @@ export const cysa = {
   id: 'CYSA',
   name: 'Stratford',
   origin,
+  elevationFtAsl: 1211,
   operations: 'Stratford Municipal Airport · Uncontrolled / ATF',
   arrivalLabel: 'Arrival sector',
   arrivals: sectors,

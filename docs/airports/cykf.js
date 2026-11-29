@@ -82,6 +82,7 @@ export const cykf = {
   name: 'Waterloo Region',
   // Legacy chart origin, recovered from the published reporting-point coordinates.
   origin: { lat: 43 + 27 / 60 + 39 / 3600, lon: -(80 + 22 / 60 + 43 / 3600) },
+  elevationFtAsl: 1054,
   operations: 'Region of Waterloo International Airport · Tower',
   arrivalLabel: 'Reporting point',
   arrivals: [

@@ -1,6 +1,6 @@
-import { cygd } from './airports/cygd.js?v=4';
-import { cykf } from './airports/cykf.js?v=4';
-import { cysa } from './airports/cysa.js?v=4';
+import { cygd } from './airports/cygd.js?v=5';
+import { cykf } from './airports/cykf.js?v=5';
+import { cysa } from './airports/cysa.js?v=5';
 import { createChart, phases } from './chart.js?v=4';
 import { airportImagery } from './imagery.js';
 
@@ -22,6 +22,8 @@ const chart = createChart(byId('map'), byId('map-content'), {
   onStatus: showImageryStatus,
 });
 const backgroundPreference = 'arrival-diagrams.background';
+const exampleCircuitHeightFt = 1000;
+const formatFeet = new Intl.NumberFormat('en-CA');
 let airport = cykf;
 let selected = { ...airport.defaultScenario };
 
@@ -113,7 +115,9 @@ function render() {
   const entry = airport.entries.find(item => item.id === selected.entry);
   const runway = airport.runways[selected.runway];
   const route = airport.routeFor(selected.arrival, selected.runway, selected.entry);
-  const context = `${airport.id}  ·  ${arrival.label} arrival  ·  RWY ${selected.runway}`;
+  const circuitAltitudeFtAsl = airport.elevationFtAsl + exampleCircuitHeightFt;
+  const roundedAltitude = Math.round(circuitAltitudeFtAsl / 100) * 100;
+  const context = `${airport.id}  ·  ${arrival.label} arrival  ·  RWY ${selected.runway}  ·  Example circuit altitude ≈ ${formatFeet.format(roundedAltitude)} ft ASL`;
   byId('scenario-context').textContent = context;
   byId('scenario-title').textContent = entry.label;
   const authority = byId('scenario-status');
@@ -123,6 +127,7 @@ function render() {
   byId('route-description').textContent = route.description;
   byId('route-conditions').replaceChildren(
     element('li', `Runway ${selected.runway} · ${runway.mag}° magnetic in the reference data · ${circuitHand(runway)} normal circuit.`),
+    element('li', `The example uses the TC AIM light-aeroplane circuit height of ${formatFeet.format(exampleCircuitHeightFt)} ft above the CFS aerodrome elevation of ${formatFeet.format(airport.elevationFtAsl)} ft ASL. The example altitude is rounded to the nearest 100 ft.`),
     ...route.conditions.map(condition => element('li', condition)),
   );
 
@@ -175,7 +180,10 @@ for (const key of ['arrival', 'runway', 'entry']) {
 }
 
 try {
-  if (localStorage.getItem(backgroundPreference) === 'aerial') controls.background.value = 'aerial';
+  const savedBackground = localStorage.getItem(backgroundPreference);
+  if (savedBackground === 'aerial' || savedBackground === 'schematic') {
+    controls.background.value = savedBackground;
+  }
 } catch {
   // The chart can use the selected background without browser storage.
 }

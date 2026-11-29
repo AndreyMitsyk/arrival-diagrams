@@ -12,7 +12,7 @@ python3 -m http.server 8000 --directory docs
 
 The site uses plain HTML, CSS, JavaScript and SVG. All assets needed to draw the diagrams are included in `docs/`.
 
-Use the chart’s **Background** setting to show bundled Geospatial Ontario aerial imagery. Each airport image loads on demand and covers the area's arrival diagrams at Fit. The chart shows the schematic beyond the image bounds. [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario)
+The chart defaults to bundled Geospatial Ontario aerial imagery. Use **Background** to switch to the schematic. Each airport image loads on demand and covers the area's arrival diagrams at Fit. The chart shows the schematic beyond the image bounds. [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario)
 
 Run `node --test` with Node.js 22 or newer to check the scenario catalogs and route regressions.
 
