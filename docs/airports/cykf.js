@@ -73,6 +73,7 @@ function routeFor(arrival, runway, entry) {
     style: 'atc',
     authority: 'ATC assignment required',
     description,
+    arrivalMinimumNote: 'The November 2023 AIP supplement specified a minimum of 2,600 ft ASL on the Maryhill, Sunrise Centre, and Dumfries VFR arrival routes unless advised otherwise by ATC. Check the current Kitchener/Waterloo VTPC and follow Tower instructions.',
     conditions,
     sections: route.sections,
     markers,

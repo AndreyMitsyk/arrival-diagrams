@@ -105,7 +105,16 @@ test('source notes distinguish the reviewed CFS from historical CYKF routing', (
   assert.match(maryhill, /CYKF CFS edition reviewed · 29 Oct to 24 Dec 2026/);
   assert.match(maryhill, /current chart and Tower instructions for routing and altitude/);
   assert.match(maryhill, /offset west of Maryhill .*November 2023 AIP supplement/);
-  assert.doesNotMatch(maryhill, /2,600 ft/);
+
+  for (const { id: arrival } of cykf.arrivals) {
+    for (const runway of cykf.runwayIds) {
+      for (const { id: entry } of cykf.optionsFor(arrival, runway)) {
+        const { arrivalMinimumNote, conditions } = cykf.routeFor(arrival, runway, entry);
+        assert.match(arrivalMinimumNote, /November 2023 AIP supplement specified a minimum of 2,600 ft ASL .* VFR arrival routes unless advised otherwise by ATC/);
+        assert.doesNotMatch(conditions.join('\n'), /2,600 ft/, `${arrival} RWY ${runway} ${entry}`);
+      }
+    }
+  }
 
   const runway08 = cykf.routeFor('Sunrise', '08', 'FINAL').conditions.join('\n');
   assert.match(runway08, /training on runway 08 from 21:00 to 07:00 local time/);

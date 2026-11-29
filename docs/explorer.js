@@ -1,5 +1,5 @@
 import { cygd } from './airports/cygd.js?v=7';
-import { cykf } from './airports/cykf.js?v=7';
+import { cykf } from './airports/cykf.js?v=8';
 import { cysa } from './airports/cysa.js?v=7';
 import { createChart, phases } from './chart.js?v=4';
 import { airportImagery } from './imagery.js';
@@ -125,11 +125,13 @@ function render() {
   authority.dataset.authority = route.style;
   byId('map-description').textContent = `${context}. ${entry.label}. ${route.description} North is up. When zoomed in, drag or use the arrow keys to pan.`;
   byId('route-description').textContent = route.description;
-  byId('route-conditions').replaceChildren(
-    element('li', `Runway ${selected.runway} · ${runway.mag}° magnetic in the reference data · ${circuitHand(runway)} normal circuit.`),
-    element('li', `The example uses the TC AIM light-aeroplane circuit height of ${formatFeet.format(exampleCircuitHeightFt)} ft above the CFS aerodrome elevation of ${formatFeet.format(airport.elevationFtAsl)} ft ASL. The example altitude is rounded to the nearest 100 ft.`),
-    ...route.conditions.map(condition => element('li', condition)),
-  );
+  const conditions = [
+    `Runway ${selected.runway} · ${runway.mag}° magnetic in the reference data · ${circuitHand(runway)} normal circuit.`,
+    `The example uses the TC AIM light-aeroplane circuit height of ${formatFeet.format(exampleCircuitHeightFt)} ft above the CFS aerodrome elevation of ${formatFeet.format(airport.elevationFtAsl)} ft ASL. The example altitude is rounded to the nearest 100 ft.`,
+    ...route.conditions,
+  ];
+  if (route.arrivalMinimumNote) conditions.unshift(route.arrivalMinimumNote);
+  byId('route-conditions').replaceChildren(...conditions.map(condition => element('li', condition)));
 
   const phaseList = byId('route-phases');
   phaseList.replaceChildren(...(route.phases ?? []).map(phase => {
