@@ -44,22 +44,6 @@ function updateAirport() {
     id,
     label: `${id} · ${circuitHand(airport.runways[id])} circuit`,
   })), selected.runway);
-
-  const currentSources = [
-    ...airport.sources,
-    {
-      title: 'Current flight planning publications and NOTAMs',
-      url: 'https://www.navcanada.ca/en/flight-planning/flight-planning-and-reporting.aspx',
-    },
-  ];
-  byId('sources').replaceChildren(...currentSources.map(source => {
-    const item = element('li');
-    const link = element('a', source.title);
-    link.href = source.url;
-    item.append(link);
-    if (source.date) item.append(element('span', source.date, 'secondary'));
-    return item;
-  }));
 }
 
 function updateMatrix() {

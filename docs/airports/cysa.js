@@ -277,20 +277,4 @@ export const cysa = {
   routeFor,
   note: 'Compass sectors are illustrative. Entry availability refers to the diagrams in this catalog.',
   chartNote: 'The sector marker and track depict an illustrative arrival. Altitude phases are shown where applicable.',
-  sources: [
-    {
-      title: 'Transport Canada AIM, RAC 4.5.2',
-      date: '2026-2 edition · October 2026',
-      url: 'https://tc.canada.ca/sites/default/files/2026-10/aim-2026-2_rac_en.pdf',
-    },
-    {
-      title: 'CYSA CFS extract',
-      date: '22 Jan–19 Mar 2026 · Expired',
-      url: 'https://imageserver.fltplan.com/afd/Canada/22JAN2026/CYSA-2492.PDF',
-    },
-    {
-      title: 'Stratford Municipal Airport',
-      url: 'https://www.stratford.ca/live-here/transportation/stratford-municipal-airport/',
-    },
-  ],
 };

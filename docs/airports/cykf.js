@@ -88,20 +88,4 @@ export const cykf = {
   routeFor,
   note: 'Each entry is an illustration of a possible Tower assignment. Runway circuit directions shown are from historical references.',
   chartNote: 'The dashed track is schematic. Use the current VTPC for charted inbound routes.',
-  sources: [
-    {
-      title: 'NAV CANADA VFR checkpoint and route supplement',
-      date: '2 Nov 2023 · Historical',
-      url: 'https://www.navcanada.ca/en/aipsupeng30november2023.pdf',
-    },
-    {
-      title: 'CYKF CFS extract',
-      date: '14 May 2026 edition · Expired',
-      url: 'https://imageserver.fltplan.com/afd/Canada/14MAY2026/CYKF-2380.PDF',
-    },
-    {
-      title: 'Region of Waterloo airport specifications',
-      url: 'https://www.waterlooairport.ca/about-ykf/airport-information/airport-specifications/',
-    },
-  ],
 };
