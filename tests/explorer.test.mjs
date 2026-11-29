@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
+import { statSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { cygd } from '../docs/airports/cygd.js';
 import { cykf } from '../docs/airports/cykf.js';
 import { points, routes } from '../docs/airports/cykf-data.js';
 import { cysa } from '../docs/airports/cysa.js';
 import { phases } from '../docs/chart.js';
+import { projectLocal } from '../docs/geography.js';
+import { airportImagery } from '../docs/imagery.js';
 
-for (const [airport, expectedCount] of [[cykf, 60], [cysa, 46]]) {
+for (const [airport, expectedCount] of [[cykf, 60], [cysa, 45], [cygd, 66]]) {
   test(`${airport.id} catalog supplies drawable geometry for every offered entry`, () => {
     let count = 0;
     for (const runway of airport.runwayIds) {
@@ -70,7 +74,101 @@ test('CYSA west and east distinguish the direct join from the two midfield conce
   assert.deepEqual(cysa.optionsFor('E', '17').map(entry => entry.id), ['MFC']);
 });
 
-test('historical runway circuit hands are retained', () => {
+test('runway headings and circuit hands match the October 2026 CFS', () => {
+  assert.deepEqual(cykf.runwayIds.map(id => cykf.runways[id].mag), [75, 138, 255, 318]);
   assert.deepEqual(cykf.runwayIds.map(id => cykf.runways[id].normal), ['L', 'L', 'L', 'R']);
+  assert.deepEqual(cysa.runwayIds.map(id => cysa.runways[id].mag), [52, 175, 232, 355]);
   assert.deepEqual(cysa.runwayIds.map(id => cysa.runways[id].normal), ['L', 'R', 'R', 'L']);
+});
+
+test('CYSA diagrams use full runway lengths and one displacement for the 23 threshold', () => {
+  const distanceFt = ([ax, ay], [bx, by]) => Math.round(Math.hypot(ax - bx, ay - by) * 6076.12);
+
+  for (const [id, lengthFt] of [['05', 5003], ['17', 2699], ['23', 5003], ['35', 2699]]) {
+    const { rawThreshold, threshold, end } = cysa.runways[id];
+    assert.equal(distanceFt(rawThreshold, end), lengthFt);
+    assert.equal(distanceFt(rawThreshold, threshold), id === '23' ? 1031 : 0);
+    if (id === '23') assert.equal(distanceFt(threshold, end), 3972);
+  }
+});
+
+test('CYSA south sector shows non-active-side positioning with the revised 17/35 alignment', () => {
+  assert.deepEqual(cysa.optionsFor('S', '17').map(entry => entry.id), ['MFC']);
+  for (const id of ['17', '35']) {
+    assert.equal(cysa.optionsFor('S', id)[0].summary, 'Position on non-active side');
+    assert.equal(cysa.routeFor('S', id, 'MFC').sections.some(section => section.style === 'high'), false);
+  }
+});
+
+test('source notes distinguish the reviewed CFS from historical CYKF routing', () => {
+  const maryhill = cykf.routeFor('Maryhill', '26', 'RDW').conditions.join('\n');
+  assert.match(maryhill, /CYKF CFS edition reviewed · 29 Oct to 24 Dec 2026/);
+  assert.match(maryhill, /current chart and Tower instructions for routing and altitude/);
+  assert.match(maryhill, /offset west of Maryhill .*November 2023 AIP supplement/);
+  assert.doesNotMatch(maryhill, /2,600 ft/);
+
+  const runway08 = cykf.routeFor('Sunrise', '08', 'FINAL').conditions.join('\n');
+  assert.match(runway08, /training on runway 08 from 21:00 to 07:00 local time/);
+  assert.doesNotMatch(maryhill, /training on runway 08/);
+
+  const stratford = cysa.routeFor('N', '23', 'MFC').conditions.join('\n');
+  assert.match(stratford, /CYSA CFS edition reviewed · 29 Oct to 24 Dec 2026/);
+  assert.match(stratford, /122\.8 MHz within 5 NM up to 4,200 ft ASL/);
+  assert.match(stratford, /1,031 ft displaced landing threshold for runway 23/);
+});
+
+test('CYGD runway dimensions, magnetic headings, surfaces and circuits match the CFS', () => {
+  assert.deepEqual(cygd.runwayIds, ['05', '10', '14', '23', '28', '32']);
+  const lengths = [1871, 3002, 5034, 1871, 3002, 5034];
+  const headings = [48, 99, 137, 228, 279, 317];
+  for (const [index, id] of cygd.runwayIds.entries()) {
+    const { rawThreshold, end, mag, normal, surface } = cygd.runways[id];
+    assert.equal(Math.round(Math.hypot(end[0] - rawThreshold[0], end[1] - rawThreshold[1]) * 6076.12), lengths[index]);
+    assert.equal(mag, headings[index]);
+    assert.equal(normal, id === '05' ? 'R' : 'L');
+    assert.equal(surface === 'grass', id === '05' || id === '23');
+  }
+});
+
+test('CYGD runway 05 draws downwind right of its centreline and includes grass runway conditions', () => {
+  assert.ok(cygd.optionsFor('E', '05').some(entry => entry.id === 'DW'));
+  const route = cygd.routeFor('E', '05', 'DW');
+  const [start, end] = route.sections.find(section => section.style === 'circuit').points;
+  const { threshold, direction } = cygd.runways['05'];
+  const cross = direction[0] * (start[1] - threshold[1]) - direction[1] * (start[0] - threshold[0]);
+  const along = direction[0] * (end[0] - start[0]) + direction[1] * (end[1] - start[1]);
+  assert.ok(cross < 0 && along < 0);
+  assert.match(route.conditions.join('\n'), /122\.7 MHz within 5 NM up to 3,700 ft ASL/);
+  assert.match(route.conditions.join('\n'), /grass and has no winter maintenance/);
+  assert.match(cygd.routeFor('E', '14', 'MFC').conditions.join('\n'), /possible wind shear on approach to runway 14/);
+  assert.match(cygd.routeFor('N', '10', 'MFC').conditions.join('\n'), /radio-controlled aircraft operations on runway 10\/28/);
+});
+
+test('CYKF imagery projection matches the legacy reporting points', () => {
+  const coordinates = {
+    Maryhill: [43 + 32 / 60 + 4 / 3600, -(80 + 23 / 60 + 27 / 3600)],
+    Sunrise: [43 + 25 / 60 + 1 / 3600, -(80 + 31 / 60 + 2 / 3600)],
+    Dumfries: [43 + 23 / 60 + 12 / 3600, -(80 + 20 / 60 + 15 / 3600)],
+  };
+
+  for (const [name, position] of Object.entries(coordinates)) {
+    const projected = projectLocal(cykf.origin, ...position);
+    projected.forEach((coordinate, axis) => {
+      assert.ok(Math.abs(coordinate - points[name].xy[axis]) < 1e-6, name);
+    });
+  }
+});
+
+test('bundled aerial images cover the runway ends for all airports', () => {
+  for (const airport of [cykf, cysa, cygd]) {
+    const { url, bounds: [west, south, east, north] } = airportImagery[airport.id];
+    assert.ok(statSync(new URL(url)).isFile(), airport.id);
+    const [minX, minY] = projectLocal(airport.origin, south, west);
+    const [maxX, maxY] = projectLocal(airport.origin, north, east);
+    for (const strip of airport.strips) {
+      for (const [x, y] of [strip.rawThreshold ?? strip.threshold, strip.end]) {
+        assert.ok(x > minX && x < maxX && y > minY && y < maxY, airport.id);
+      }
+    }
+  }
 });

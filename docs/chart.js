@@ -1,3 +1,5 @@
+import { projectLocal } from './geography.js';
+
 export const phases = {
   arrival: { label: 'Illustrative arrival', color: '#7456a9', dash: '8 6' },
   reposition: { label: 'Positioning', color: '#394978' },
@@ -56,10 +58,59 @@ function arrowAtMiddle(parent, points, color) {
   }
 }
 
-export function createChart(map, content, controls) {
+export function createChart(map, content, controls, { layer, onStatus }) {
   let scene;
   let camera;
   let drag;
+  let background = 'schematic';
+  let asset;
+  let image;
+  let imageCorners;
+  let imageState;
+
+  function syncImagery() {
+    const nextAsset = background === 'aerial' ? scene?.imagery : undefined;
+    if (asset === nextAsset) return;
+
+    asset = nextAsset;
+    image = undefined;
+    layer.replaceChildren();
+    if (!asset) return;
+
+    const [west, south, east, north] = asset.bounds;
+    imageCorners = [projectLocal(scene.origin, north, west), projectLocal(scene.origin, south, east)];
+    imageState = 'loading';
+    const pendingImage = svgElement(layer, 'image', {
+      class: 'map-imagery',
+      preserveAspectRatio: 'none',
+      visibility: 'hidden',
+    });
+    image = pendingImage;
+
+    function complete(state) {
+      if (image !== pendingImage) return;
+      imageState = state;
+      render();
+    }
+    image.addEventListener('load', () => complete('ready'), { once: true });
+    image.addEventListener('error', () => complete('unavailable'), { once: true });
+    image.setAttribute('href', asset.url);
+  }
+
+  function renderImagery(project, width, height) {
+    let status = background === 'aerial' ? 'unavailable' : 'schematic';
+    if (image) {
+      const [[left, top], [right, bottom]] = imageCorners.map(project);
+      image.setAttribute('x', left);
+      image.setAttribute('y', top);
+      image.setAttribute('width', right - left);
+      image.setAttribute('height', bottom - top);
+      const inView = right > 0 && left < width && bottom > 0 && top < height;
+      status = imageState === 'ready' && !inView ? 'outside' : imageState;
+      image.setAttribute('visibility', status === 'ready' ? 'visible' : 'hidden');
+    }
+    onStatus(status);
+  }
 
   function render() {
     if (!scene || !camera) return;
@@ -79,6 +130,7 @@ export function createChart(map, content, controls) {
     controls.out.disabled = zoom === 1;
     controls.reset.disabled = zoom === 1;
     controls.in.disabled = zoom >= 4;
+    renderImagery(project, width, height);
     content.replaceChildren();
 
     const grid = svgElement(content, 'g', { class: 'map-grid' });
@@ -90,12 +142,14 @@ export function createChart(map, content, controls) {
     }
 
     for (const strip of strips) {
-      drawLine(content, [project(strip.threshold), project(strip.end)], { class: 'runway other-runway' });
+      const surface = strip.surface === 'grass' ? ' grass-runway' : '';
+      drawLine(content, [project(strip.threshold), project(strip.end)], { class: `runway other-runway${surface}` });
     }
 
+    const grass = runway.surface === 'grass';
     const runwayEnds = [project(runway.rawThreshold ?? runway.threshold), project(runway.end)];
-    drawLine(content, runwayEnds, { class: 'runway active-runway' });
-    drawLine(content, runwayEnds, { class: 'runway-centre' });
+    drawLine(content, runwayEnds, { class: grass ? 'runway active-runway grass-runway' : 'runway active-runway' });
+    if (!grass) drawLine(content, runwayEnds, { class: 'runway-centre' });
 
     const tracks = route.sections.map(({ style, points }) => ({ ...phases[style], points: points.map(project) }));
     for (const track of tracks) {
@@ -130,7 +184,8 @@ export function createChart(map, content, controls) {
       }, text);
     }
 
-    label([thresholdX, thresholdY], `RWY ${runwayId}`, [12, -13], '#18363d');
+    const runwayLabel = grass ? `RWY ${runwayId} · grass` : `RWY ${runwayId}`;
+    label([thresholdX, thresholdY], runwayLabel, [12, -13], '#18363d');
     for (const marker of route.markers) {
       const [x, y] = project(marker.point);
       const { color } = phases[marker.style];
@@ -215,11 +270,19 @@ export function createChart(map, content, controls) {
     render();
   });
 
-  new ResizeObserver(fit).observe(map);
+  new ResizeObserver(() => {
+    if (map.clientWidth !== camera?.width || map.clientHeight !== camera?.height) fit();
+  }).observe(map);
 
   return {
+    setBackground(mode) {
+      background = mode;
+      syncImagery();
+      render();
+    },
     show(nextScene) {
       scene = nextScene;
+      syncImagery();
       fit();
     },
   };

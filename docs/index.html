@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore illustrated VFR arrival and circuit entry scenarios at CYKF and CYSA.">
+  <meta name="description" content="Explore illustrated VFR arrival and circuit entry scenarios at CYKF, CYSA and CYGD.">
   <meta name="theme-color" content="#102d33">
   <title>Canadian VFR Circuit Explorer</title>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=4">
   <!-- Bump this version when changing the HTML elements the script expects. -->
-  <script type="module" src="./explorer.js?v=2"></script>
+  <script type="module" src="./explorer.js?v=4"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="shell">
       <h1>Canadian VFR Circuit Explorer</h1>
-      <p>Arrival and circuit-entry diagrams for Waterloo Region and Stratford.</p>
+      <p>Arrival and circuit-entry diagrams for Waterloo Region, Stratford and Goderich.</p>
     </div>
   </header>
 
@@ -43,18 +43,28 @@
         </section>
 
         <section class="chart card" id="chart" aria-labelledby="scenario-title">
-          <div class="chart-header" aria-live="polite" aria-atomic="true">
-            <div>
+          <div class="chart-header">
+            <div aria-live="polite" aria-atomic="true">
               <p class="route-context" id="scenario-context"></p>
               <h2 id="scenario-title" tabindex="-1"></h2>
             </div>
-            <span id="scenario-status" class="authority"></span>
+            <div class="chart-settings">
+              <span id="scenario-status" class="authority"></span>
+              <label class="background-setting" for="chart-background">
+                Background
+                <select id="chart-background">
+                  <option value="schematic">Schematic</option>
+                  <option value="aerial">Aerial imagery</option>
+                </select>
+              </label>
+            </div>
           </div>
           <figure>
             <div class="map-frame">
               <svg id="map" viewBox="0 0 720 490" role="img" aria-labelledby="map-title map-description" tabindex="0">
                 <title id="map-title">Arrival and circuit diagram</title>
                 <desc id="map-description"></desc>
+                <g id="map-backdrop" aria-hidden="true"></g>
                 <g id="map-content"></g>
               </svg>
               <div class="zoom" role="group" aria-label="Map zoom">
@@ -66,6 +76,11 @@
             <figcaption>
               <ul class="legend" id="legend" aria-label="Chart legend"></ul>
               <p class="secondary" id="chart-note"></p>
+              <p id="imagery-status" class="secondary" role="status"></p>
+              <p id="imagery-credit" class="secondary" hidden>
+                Aerial imagery from Geospatial Ontario. Contains information licensed under the
+                <a href="https://www.ontario.ca/page/open-government-licence-ontario">Open Government Licence – Ontario</a>.
+              </p>
             </figcaption>
           </figure>
         </section>

@@ -85,8 +85,8 @@ button { color: inherit; }
   font-weight: 680;
 }
 
-.controls select {
-  width: 100%;
+.controls select { width: 100%; }
+.controls select, .background-setting select {
   min-height: 2.75rem;
   appearance: none;
   padding: 0.5rem 2rem 0.5rem 0.65rem;
@@ -141,6 +141,24 @@ h3 {
   margin-top: 0.2rem;
 }
 
+.chart-settings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+}
+
+.background-setting {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.background-setting select { font-size: 1rem; font-weight: 400; }
+
 .authority {
   border-radius: 0.35rem;
   background: #e7f2ef;
@@ -177,9 +195,12 @@ h3 {
 #map.is-zoomed { touch-action: none; cursor: grab; }
 #map.is-zoomed:active { cursor: grabbing; }
 .map-grid { stroke: #dbe8e4; stroke-width: 1; }
+.map-imagery { opacity: 0.61; pointer-events: none; }
 .runway { stroke-linecap: square; }
 .other-runway { stroke: #a1b2b7; stroke-width: 7; }
 .active-runway { stroke: #364f56; stroke-width: 10; }
+.other-runway.grass-runway { stroke: #8eac79; }
+.active-runway.grass-runway { stroke: #477437; }
 .runway-centre { stroke: #fff; stroke-width: 1; stroke-dasharray: 4 3; }
 .threshold { stroke: #153c45; stroke-width: 2; }
 .track { stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
@@ -224,6 +245,8 @@ h3 {
 .zoom button:disabled { opacity: 0.55; cursor: default; }
 
 figcaption { padding: 0.75rem 1.2rem 0.9rem; }
+#imagery-status:not(:empty), #imagery-credit { margin-top: 0.35rem; }
+#imagery-credit a { color: var(--accent); text-underline-offset: 0.2em; }
 .legend {
   display: flex;
   flex-wrap: wrap;

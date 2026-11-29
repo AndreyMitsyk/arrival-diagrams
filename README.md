@@ -1,6 +1,6 @@
 # Canadian VFR Circuit Explorer
 
-Interactive training diagrams for visual arrivals and circuit entries at CYKF (Waterloo Region) and CYSA (Stratford). The drawings and local procedure references come from historical prototypes. Use current CFS, VTPC and NOTAMs for flight planning.
+Interactive training diagrams for visual arrivals and circuit entries at CYKF (Waterloo Region), CYSA (Stratford) and CYGD (Goderich). Runway headings and circuit directions were checked against the CFS edition effective from October 29 to December 24, 2026. Use current CFS, VTPC and NOTAMs for flight planning.
 
 ## Preview locally
 
@@ -12,6 +12,8 @@ python3 -m http.server 8000 --directory docs
 
 The site uses plain HTML, CSS, JavaScript and SVG. All assets needed to draw the diagrams are included in `docs/`.
 
+Use the chart’s **Background** setting to show bundled Geospatial Ontario aerial imagery. Each airport image loads on demand and covers the area's arrival diagrams at Fit. The chart shows the schematic beyond the image bounds. [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario)
+
 Run `node --test` with Node.js 22 or newer to check the scenario catalogs and route regressions.
 
 ## Publish on GitHub Pages
@@ -20,4 +22,6 @@ Push the site to `main`. In the repository's **Settings → Pages**, set **Sourc
 
 ## Update an airport
 
-Airport modules in `docs/airports/` supply runway and arrival choices, entry availability, diagram geometry and source notes to the shared explorer. CYKF reads the extracted v3 catalog. CYSA uses the original v2 sector geometry and display heuristics. Those heuristics describe which illustrations are available.
+Airport modules in `docs/airports/` supply runway and arrival choices, entry availability, diagram geometry and source notes to the shared explorer. CYKF uses its extracted scenario catalog. CYSA and CYGD share a schematic arrival generator that uses runway positions estimated from Ontario aerial imagery and published CFS lengths. The display heuristics describe which illustrations are available.
+
+See [AGENTS.md](AGENTS.md) for diagram rules, source handling, and verification steps.

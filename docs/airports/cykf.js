@@ -39,15 +39,24 @@ function routeFor(arrival, runway, entry) {
     description = 'The westerly arrival makes a small alignment change onto the extended runway 08 centreline. The example shows a direct intercept of a Tower-assigned final.';
   }
 
-  const conditions = route.notes
-    .filter(note => !note.startsWith('Training geometry') && !note.startsWith('From the Maryhill inbound track'))
-    .map(note => note.replace(
-      'NOT BELOW 2,600 ft ASL on the published CYKF arrival until instructed otherwise; circuit/crossing altitude comes from ATC.',
-      'The November 2023 supplement listed 2,600 ft ASL until otherwise instructed by ATC. Check current publications and Tower instructions.',
-    ).replace(
-      'The published inbound route passes one nautical mile WEST of the Maryhill landmark; the dashed approach is an orientation sketch, not the exact VTPC route.',
-      'The November 2023 supplement described the inbound track one nautical mile west of the Maryhill landmark. The dashed track is schematic.',
-    ));
+  const omittedLegacyNotePrefixes = [
+    'Training geometry',
+    'From the Maryhill inbound track',
+    'NOT BELOW 2,600 ft ASL',
+    'The published inbound route passes one nautical mile WEST',
+  ];
+  const conditions = [
+    'CYKF CFS edition reviewed · 29 Oct to 24 Dec 2026. Runway 32 has a published right-hand circuit.',
+    'The CFS lists tower hours of 07:00 to 23:00 local time and a mandatory frequency of 126.0 MHz outside those hours.',
+    'The CFS directs VFR arrivals to the Kitchener/Waterloo VFR Terminal Procedures Chart (VTPC). Check the current chart and Tower instructions for routing and altitude.',
+    ...route.notes.filter(note => !omittedLegacyNotePrefixes.some(prefix => note.startsWith(prefix))),
+  ];
+  if (runway === '08') {
+    conditions.push('The CFS prohibits VFR and IFR training on runway 08 from 21:00 to 07:00 local time.');
+  }
+  if (arrival === 'Maryhill') {
+    conditions.push('The one-nautical-mile offset west of Maryhill in this sketch comes from the November 2023 AIP supplement.');
+  }
 
   const markers = [
     { point: point.xy, label: `${arrival} · ${point.ident}`, style: 'arrival' },
@@ -71,6 +80,8 @@ function routeFor(arrival, runway, entry) {
 export const cykf = {
   id: 'CYKF',
   name: 'Waterloo Region',
+  // Legacy chart origin, recovered from the published reporting-point coordinates.
+  origin: { lat: 43 + 27 / 60 + 39 / 3600, lon: -(80 + 22 / 60 + 43 / 3600) },
   operations: 'Region of Waterloo International Airport · Tower',
   arrivalLabel: 'Reporting point',
   arrivals: [
@@ -86,6 +97,6 @@ export const cykf = {
   defaultEntry: runway => `${runways[runway].normal}DW`,
   optionsFor,
   routeFor,
-  note: 'Each entry is an illustration of a possible Tower assignment. Runway circuit directions shown are from historical references.',
+  note: 'These examples assume the tower is open.',
   chartNote: 'The dashed track is schematic. Use the current VTPC for charted inbound routes.',
 };

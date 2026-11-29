@@ -1,22 +1,41 @@
-import { cykf } from './airports/cykf.js';
-import { cysa } from './airports/cysa.js';
-import { createChart, phases } from './chart.js';
+import { cygd } from './airports/cygd.js?v=4';
+import { cykf } from './airports/cykf.js?v=4';
+import { cysa } from './airports/cysa.js?v=4';
+import { createChart, phases } from './chart.js?v=4';
+import { airportImagery } from './imagery.js';
 
-const airports = { CYKF: cykf, CYSA: cysa };
+const airports = { CYKF: cykf, CYSA: cysa, CYGD: cygd };
 const byId = id => document.getElementById(id);
 const controls = {
   airport: byId('airport'),
   arrival: byId('arrival'),
   runway: byId('runway'),
   entry: byId('entry'),
+  background: byId('chart-background'),
 };
 const chart = createChart(byId('map'), byId('map-content'), {
   in: byId('zoom-in'),
   out: byId('zoom-out'),
   reset: byId('reset-view'),
+}, {
+  layer: byId('map-backdrop'),
+  onStatus: showImageryStatus,
 });
+const backgroundPreference = 'arrival-diagrams.background';
 let airport = cykf;
 let selected = { ...airport.defaultScenario };
+
+function showImageryStatus(status) {
+  const messages = {
+    loading: 'Loading aerial imagery…',
+    unavailable: 'Aerial imagery unavailable. Showing the schematic.',
+    outside: 'Outside aerial imagery coverage. Pan back or select Fit.',
+  };
+  const announcement = byId('imagery-status');
+  const message = messages[status] ?? '';
+  if (announcement.textContent !== message) announcement.textContent = message;
+  byId('imagery-credit').hidden = status !== 'ready';
+}
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -125,7 +144,14 @@ function render() {
       return item;
     }));
 
-  chart.show({ route, runway, runwayId: selected.runway, strips: airport.strips });
+  chart.show({
+    route,
+    runway,
+    runwayId: selected.runway,
+    strips: airport.strips,
+    origin: airport.origin,
+    imagery: airportImagery[airport.id],
+  });
   updateMatrix();
 }
 
@@ -147,6 +173,21 @@ for (const key of ['arrival', 'runway', 'entry']) {
     render();
   });
 }
+
+try {
+  if (localStorage.getItem(backgroundPreference) === 'aerial') controls.background.value = 'aerial';
+} catch {
+  // The chart can use the selected background without browser storage.
+}
+chart.setBackground(controls.background.value);
+controls.background.addEventListener('change', () => {
+  chart.setBackground(controls.background.value);
+  try {
+    localStorage.setItem(backgroundPreference, controls.background.value);
+  } catch {
+    // The selection remains active while this page is open.
+  }
+});
 
 byId('matrix').addEventListener('click', event => {
   const button = event.target.closest('button[data-entry]');
