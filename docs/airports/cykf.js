@@ -49,6 +49,8 @@ function routeFor(arrival, runway, entry) {
     'CYKF CFS edition reviewed · 29 Oct to 24 Dec 2026. Runway 32 has a published right-hand circuit.',
     'The CFS lists tower hours of 07:00 to 23:00 local time and a mandatory frequency of 126.0 MHz outside those hours.',
     'The CFS directs VFR arrivals to the Kitchener/Waterloo VFR Terminal Procedures Chart (VTPC). Check the current chart and Tower instructions for routing and altitude.',
+    'AIP SUP 107/2025, listed in the 26 Nov to 10 Dec 2026 checklist, identifies a lighted crane up to 1,393 ft ASL. It is 2.2 NM before the runway 08 threshold and 1.2 NM south of the extended centreline.',
+    'AIP SUP 114/2026, effective 26 Nov 2026, lists a lighted crane up to 1,447 ft ASL about 3.5 NM southwest of Guelph (CNC4). Check current NOTAMs and chart amendments for any associated procedure changes.',
     ...route.notes.filter(note => !omittedLegacyNotePrefixes.some(prefix => note.startsWith(prefix))),
   ];
   if (runway === '08') {

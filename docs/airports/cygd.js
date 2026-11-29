@@ -27,6 +27,7 @@ function routeFor(arrival, runwayId, entry) {
   route.conditions.push(
     'CYGD CFS edition reviewed · 29 Oct to 24 Dec 2026. Runway 05 has a published right-hand circuit.',
     'The CFS lists an aerodrome traffic frequency (ATF) of 122.7 MHz within 5 NM up to 3,700 ft ASL.',
+    'No CYGD-specific supplement was identified in the AIP Canada checklist for 26 Nov to 10 Dec 2026.',
   );
   if (runway.surface === 'grass') {
     route.conditions.push('Runway 05/23 is grass and has no winter maintenance.');

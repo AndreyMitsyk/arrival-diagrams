@@ -1,6 +1,6 @@
-import { cygd } from './airports/cygd.js?v=5';
-import { cykf } from './airports/cykf.js?v=5';
-import { cysa } from './airports/cysa.js?v=5';
+import { cygd } from './airports/cygd.js?v=7';
+import { cykf } from './airports/cykf.js?v=7';
+import { cysa } from './airports/cysa.js?v=7';
 import { createChart, phases } from './chart.js?v=4';
 import { airportImagery } from './imagery.js';
 

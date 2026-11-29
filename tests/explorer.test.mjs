@@ -117,6 +117,19 @@ test('source notes distinguish the reviewed CFS from historical CYKF routing', (
   assert.match(stratford, /1,031 ft displaced landing threshold for runway 23/);
 });
 
+test('AIP supplement review displays the crane notices for CYKF and dates the review for each airport', () => {
+  const waterloo = cykf.routeFor('Sunrise', '08', 'FINAL').conditions.join('\n');
+  assert.match(waterloo, /AIP SUP 107\/2025.*26 Nov to 10 Dec 2026.*1,393 ft ASL/);
+  assert.match(waterloo, /AIP SUP 114\/2026.*26 Nov 2026.*1,447 ft ASL.*Guelph/);
+
+  for (const airport of [cysa, cygd]) {
+    const { arrival, runway, entry } = airport.defaultScenario;
+    const notes = airport.routeFor(arrival, runway, entry).conditions.join('\n');
+    assert.match(notes, new RegExp(`No ${airport.id}-specific supplement.*26 Nov to 10 Dec 2026`));
+    assert.doesNotMatch(notes, /107\/2025|114\/2026/);
+  }
+});
+
 test('CYGD runway dimensions, magnetic headings, surfaces and circuits match the CFS', () => {
   assert.deepEqual(cygd.runwayIds, ['05', '10', '14', '23', '28', '32']);
   const lengths = [1871, 3002, 5034, 1871, 3002, 5034];

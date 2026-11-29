@@ -26,6 +26,7 @@ function routeFor(arrival, runwayId, entry) {
   route.conditions.push(
     'CYSA CFS edition reviewed · 29 Oct to 24 Dec 2026. Runways 17 and 23 have published right-hand circuits.',
     'The CFS lists an aerodrome traffic frequency (ATF) of 122.8 MHz within 5 NM up to 4,200 ft ASL.',
+    'No CYSA-specific supplement was identified in the AIP Canada checklist for 26 Nov to 10 Dec 2026.',
   );
   if (runwayId === '23') {
     const displacement = runway23DisplacementFt.toLocaleString('en-CA');
