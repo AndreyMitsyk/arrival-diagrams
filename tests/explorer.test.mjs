@@ -110,7 +110,7 @@ test('source notes distinguish the reviewed CFS from historical CYKF routing', (
     for (const runway of cykf.runwayIds) {
       for (const { id: entry } of cykf.optionsFor(arrival, runway)) {
         const { arrivalMinimumNote, conditions } = cykf.routeFor(arrival, runway, entry);
-        assert.match(arrivalMinimumNote, /November 2023 AIP supplement specified a minimum of 2,600 ft ASL .* VFR arrival routes unless advised otherwise by ATC/);
+        assert.match(arrivalMinimumNote, /^The AIP supplement specified a minimum of 2,600 ft ASL .* VFR arrival routes unless advised otherwise by ATC/);
         assert.doesNotMatch(conditions.join('\n'), /2,600 ft/, `${arrival} RWY ${runway} ${entry}`);
       }
     }
