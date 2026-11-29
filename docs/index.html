@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore illustrated VFR arrival and circuit entry scenarios at CYKF and CYSA.">
+  <meta name="theme-color" content="#102d33">
+  <title>Canadian VFR Circuit Explorer</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./explorer.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell">
+      <h1>Canadian VFR Circuit Explorer</h1>
+      <p>Arrival and circuit-entry diagrams for Waterloo Region and Stratford.</p>
+    </div>
+  </header>
+
+  <main class="shell">
+    <aside class="notice" aria-label="Training use">
+      <strong>Training diagrams only · Not for navigation</strong>
+      <p>Schematic examples for radio-equipped light fixed-wing aircraft in VMC. Consult current CFS, VTPC and NOTAMs before flight.</p>
+    </aside>
+
+    <noscript><p>The explorer requires JavaScript to display the diagrams.</p></noscript>
+    <p id="load-status" role="status">Loading diagrams…</p>
+    <div id="explorer" hidden>
+      <div class="workspace">
+        <section class="controls card" aria-labelledby="controls-title">
+          <h2 id="controls-title">Choose a scenario</h2>
+          <label for="airport">Airport</label>
+          <select id="airport"></select>
+          <p id="airport-type" class="secondary"></p>
+          <label id="arrival-label" for="arrival">Arrival</label>
+          <select id="arrival"></select>
+          <label for="runway">Landing runway</label>
+          <select id="runway"></select>
+          <label for="entry">Entry example</label>
+          <select id="entry"></select>
+          <p id="airport-note" class="secondary"></p>
+        </section>
+
+        <section class="chart card" id="chart" aria-labelledby="scenario-title">
+          <div class="chart-header" aria-live="polite" aria-atomic="true">
+            <div>
+              <p class="route-context" id="scenario-context"></p>
+              <h2 id="scenario-title" tabindex="-1"></h2>
+            </div>
+            <span id="scenario-status" class="authority"></span>
+          </div>
+          <figure>
+            <div class="map-frame">
+              <svg id="map" viewBox="0 0 720 490" role="img" aria-labelledby="map-title map-description" tabindex="0">
+                <title id="map-title">Arrival and circuit diagram</title>
+                <desc id="map-description"></desc>
+                <g id="map-content"></g>
+              </svg>
+              <div class="zoom" role="group" aria-label="Map zoom">
+                <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+                <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+                <button id="reset-view" type="button" aria-label="Fit diagram to view">Fit</button>
+              </div>
+            </div>
+            <figcaption>
+              <ul class="legend" id="legend" aria-label="Chart legend"></ul>
+              <p class="secondary" id="chart-note"></p>
+            </figcaption>
+          </figure>
+        </section>
+      </div>
+
+      <section class="route-guide card" aria-labelledby="guide-title">
+        <div>
+          <h2 id="guide-title">What the diagram shows</h2>
+          <p id="route-description"></p>
+          <ol id="route-phases" class="phases" aria-label="Route phases" hidden></ol>
+        </div>
+        <div id="conditions-panel">
+          <h3>Conditions and source notes</h3>
+          <ul id="route-conditions" class="conditions"></ul>
+        </div>
+      </section>
+
+      <section class="comparison card" aria-labelledby="comparison-title">
+        <h2 id="comparison-title">Compare arrivals</h2>
+        <p class="secondary">Select an example to display its diagram.</p>
+        <div id="matrix" class="table-scroll" role="region" aria-labelledby="comparison-title" tabindex="0"></div>
+      </section>
+
+      <footer aria-labelledby="sources-title">
+        <h2 id="sources-title">References</h2>
+        <ul id="sources" class="sources"></ul>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>
