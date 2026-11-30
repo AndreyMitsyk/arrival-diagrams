@@ -1,6 +1,6 @@
 # Canadian VFR Circuit Explorer
 
-Interactive training diagrams for visual arrivals and circuit entries at CYKF (Waterloo Region), CYSA (Stratford) and CYGD (Goderich). Runway headings and circuit directions were checked against the CFS edition effective from October 29 to December 24, 2026. Use current CFS, VTPC and NOTAMs for flight planning.
+Interactive training diagrams for visual arrivals and circuit entries at CYKF (Waterloo Region), CYSA (Stratford), CYGD (Goderich) and CYHS (Hanover / Saugeen). Runway headings and circuit directions were checked against the CFS edition effective from October 29 to December 24, 2026. Use current CFS, VTPC and NOTAMs for flight planning.
 
 ## Preview locally
 
@@ -22,6 +22,6 @@ Push the site to `main`. In the repository's **Settings → Pages**, set **Sourc
 
 ## Update an airport
 
-Airport modules in `docs/airports/` supply runway and arrival choices, entry availability, diagram geometry and source notes to the shared explorer. CYKF uses its extracted scenario catalog. CYSA and CYGD share a schematic arrival generator that uses runway positions estimated from Ontario aerial imagery and published CFS lengths. The display heuristics describe which illustrations are available.
+Airport modules in `docs/airports/` supply runway and arrival choices, entry availability, diagram geometry and source notes to the shared explorer. CYKF uses its extracted scenario catalog. CYSA, CYGD and CYHS share a schematic arrival generator that uses runway positions estimated from Ontario aerial imagery and published CFS lengths. The display heuristics describe which illustrations are available.
 
 See [AGENTS.md](AGENTS.md) for diagram rules, source handling, and verification steps.

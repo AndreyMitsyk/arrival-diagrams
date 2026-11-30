@@ -3,6 +3,7 @@ import { statSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { cygd } from '../docs/airports/cygd.js';
+import { cyhs } from '../docs/airports/cyhs.js';
 import { cykf } from '../docs/airports/cykf.js';
 import { points, routes } from '../docs/airports/cykf-data.js';
 import { cysa } from '../docs/airports/cysa.js';
@@ -10,7 +11,7 @@ import { phases } from '../docs/chart.js';
 import { projectLocal } from '../docs/geography.js';
 import { airportImagery } from '../docs/imagery.js';
 
-for (const [airport, expectedCount] of [[cykf, 60], [cysa, 45], [cygd, 66]]) {
+for (const [airport, expectedCount] of [[cykf, 60], [cysa, 45], [cygd, 66], [cyhs, 44]]) {
   test(`${airport.id} catalog supplies drawable geometry for every offered entry`, () => {
     let count = 0;
     for (const runway of airport.runwayIds) {
@@ -131,7 +132,7 @@ test('AIP supplement review displays the crane notices for CYKF and dates the re
   assert.match(waterloo, /AIP SUP 107\/2025.*26 Nov to 10 Dec 2026.*1,393 ft ASL/);
   assert.match(waterloo, /AIP SUP 114\/2026.*26 Nov 2026.*1,447 ft ASL.*Guelph/);
 
-  for (const airport of [cysa, cygd]) {
+  for (const airport of [cysa, cygd, cyhs]) {
     const { arrival, runway, entry } = airport.defaultScenario;
     const notes = airport.routeFor(arrival, runway, entry).conditions.join('\n');
     assert.match(notes, new RegExp(`No ${airport.id}-specific supplement.*26 Nov to 10 Dec 2026`));
@@ -166,6 +167,41 @@ test('CYGD runway 05 draws downwind right of its centreline and includes grass r
   assert.match(cygd.routeFor('N', '10', 'MFC').conditions.join('\n'), /radio-controlled aircraft operations on runway 10\/28/);
 });
 
+test('CYHS runway lengths, headings, circuit hands and threshold displacements match the CFS', () => {
+  const distanceFt = (a, b) => Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) * 6076.12);
+  const expected = [
+    ['01', 4001, 12, 'L', 0],
+    ['09', 2502, 93, 'R', 331],
+    ['19', 4001, 192, 'R', 0],
+    ['27', 2502, 273, 'L', 120],
+  ];
+  assert.deepEqual(cyhs.runwayIds, expected.map(([id]) => id));
+  for (const [id, lengthFt, heading, hand, displacementFt] of expected) {
+    const { rawThreshold, threshold, end, mag, normal } = cyhs.runways[id];
+    assert.equal(distanceFt(rawThreshold, end), lengthFt);
+    assert.equal(distanceFt(rawThreshold, threshold), displacementFt);
+    assert.equal(distanceFt(threshold, end), lengthFt - displacementFt);
+    assert.equal(mag, heading);
+    assert.equal(normal, hand);
+  }
+});
+
+test('CYHS runway 19 places downwind west and distinguishes the two midfield entries', () => {
+  const fromNonActiveSide = cyhs.routeFor('E', '19', 'MFC');
+  const reposition = cyhs.routeFor('W', '19', 'MFC');
+  assert.equal(fromNonActiveSide.sections.some(section => section.style === 'high'), false);
+  assert.deepEqual(reposition.phases.map(phase => phase.style), ['high', 'descent', 'crossing', 'circuit']);
+
+  assert.ok(cyhs.optionsFor('W', '19').some(entry => entry.id === 'DW'));
+  const downwind = cyhs.routeFor('W', '19', 'DW');
+  const [start, end] = downwind.sections.find(section => section.style === 'circuit').points;
+  assert.ok(start[0] < cyhs.runways['19'].threshold[0] && end[1] > start[1]);
+  assert.match(downwind.conditions.join('\n'), /ATF\) of 122\.8 MHz within 5 NM up to 3,900 ft ASL/);
+  assert.match(downwind.conditions.join('\n'), /wildlife is frequently on the runway/);
+  assert.match(cyhs.routeFor('N', '09', 'MFC').conditions.join('\n'), /331 ft displaced landing threshold for runway 09/);
+  assert.match(cyhs.routeFor('N', '27', 'MFC').conditions.join('\n'), /120 ft displaced landing threshold for runway 27/);
+});
+
 test('CYKF imagery projection matches the legacy reporting points', () => {
   const coordinates = {
     Maryhill: [43 + 32 / 60 + 4 / 3600, -(80 + 23 / 60 + 27 / 3600)],
@@ -182,7 +218,7 @@ test('CYKF imagery projection matches the legacy reporting points', () => {
 });
 
 test('bundled aerial images cover the runway ends for all airports', () => {
-  for (const airport of [cykf, cysa, cygd]) {
+  for (const airport of [cykf, cysa, cygd, cyhs]) {
     const { url, bounds: [west, south, east, north] } = airportImagery[airport.id];
     assert.ok(statSync(new URL(url)).isFile(), airport.id);
     const [minX, minY] = projectLocal(airport.origin, south, west);

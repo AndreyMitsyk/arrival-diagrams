@@ -1,10 +1,11 @@
 import { cygd } from './airports/cygd.js?v=7';
+import { cyhs } from './airports/cyhs.js';
 import { cykf } from './airports/cykf.js?v=9';
 import { cysa } from './airports/cysa.js?v=7';
 import { createChart, phases } from './chart.js?v=4';
-import { airportImagery } from './imagery.js';
+import { airportImagery } from './imagery.js?v=2';
 
-const airports = { CYKF: cykf, CYSA: cysa, CYGD: cygd };
+const airports = { CYKF: cykf, CYSA: cysa, CYGD: cygd, CYHS: cyhs };
 const byId = id => document.getElementById(id);
 const controls = {
   airport: byId('airport'),
