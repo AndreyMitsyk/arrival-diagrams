@@ -1,4 +1,4 @@
-import { points, routes, runways } from './cykf-data.js';
+import { points, routes, runways } from './cykf-data.js?v=2';
 
 const entries = [
   { id: 'LDW', label: 'Left downwind' },
@@ -9,8 +9,9 @@ const entries = [
 ];
 
 function optionsFor(arrival, runway) {
-  return entries.map(entry => {
+  return entries.flatMap(entry => {
     const route = routes[`${arrival}_${runway}_${entry.id}`];
+    if (!route) return [];
     const opposite = route.side && route.side !== runways[runway].normal;
     const exception = route.kind === 'downwind' ? 'opposite hand' : 'opposite side';
     return {
@@ -23,11 +24,11 @@ function optionsFor(arrival, runway) {
 
 function routeFor(arrival, runway, entry) {
   const route = routes[`${arrival}_${runway}_${entry}`];
-  const rwy = runways[runway];
+  if (!route) return undefined;
   const point = points[arrival];
   let description = 'The example connects the checkpoint area to a hypothetical Tower-assigned entry.';
-  if (route.crossing) {
-    description = 'The example shows a hypothetical Tower-assigned midfield crossing and subsequent downwind join.';
+  if (route.kind === 'base') {
+    description = 'The sketch shows a straight approach and a single turn onto a hypothetical Tower-assigned base leg.';
   }
   if (route.reversal) {
     description = 'This example depicts a course reversal outside the circuit as hypothetical positioning for a Tower-assigned entry.';
@@ -61,13 +62,12 @@ function routeFor(arrival, runway, entry) {
   }
 
   const markers = [
-    { point: point.xy, label: `${arrival} · ${point.ident}`, style: 'arrival' },
+    {
+      point: point.xy, label: `${arrival} · ${point.ident}`, style: 'arrival',
+      offset: route.kind === 'base' && arrival !== 'Maryhill' ? [32, -7] : undefined,
+    },
     { point: route.join, style: 'circuit' },
   ];
-  if (route.crossing) {
-    const midpoint = rwy.threshold.map((value, axis) => (value + rwy.end[axis]) / 2);
-    markers.push({ point: midpoint, label: 'Midfield crossing', style: 'crossing', offset: [14, 25] });
-  }
 
   return {
     style: 'atc',
@@ -98,7 +98,7 @@ export const cykf = {
   strips: [runways['08'], runways['14']],
   entries,
   defaultScenario: { arrival: 'Sunrise', runway: '08', entry: 'FINAL' },
-  defaultEntry: runway => `${runways[runway].normal}DW`,
+  defaultEntry: (runway, arrival) => optionsFor(arrival, runway)[0].id,
   optionsFor,
   routeFor,
   note: 'These examples assume the tower is open.',

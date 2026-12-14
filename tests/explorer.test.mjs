@@ -11,14 +11,14 @@ import { phases } from '../docs/chart.js';
 import { projectLocal } from '../docs/geography.js';
 import { airportImagery } from '../docs/imagery.js';
 
-for (const [airport, expectedCount] of [[cykf, 60], [cysa, 45], [cygd, 66], [cyhs, 44]]) {
+for (const [airport, expectedCount] of [[cykf, 19], [cysa, 45], [cygd, 66], [cyhs, 44]]) {
   test(`${airport.id} catalog supplies drawable geometry for every offered entry`, () => {
     let count = 0;
     for (const runway of airport.runwayIds) {
       const starts = new Set();
       for (const { id: arrival } of airport.arrivals) {
         const entries = airport.optionsFor(arrival, runway);
-        assert.ok(entries.some(({ id }) => id === airport.defaultEntry(runway)));
+        assert.ok(entries.some(({ id }) => id === airport.defaultEntry(runway, arrival)));
         for (const { id } of entries) {
           const route = airport.routeFor(arrival, runway, id);
           assert.ok(route.sections.length > 0);
@@ -37,6 +37,61 @@ for (const [airport, expectedCount] of [[cykf, 60], [cysa, 45], [cygd, 66], [cyh
     assert.equal(count, expectedCount);
   });
 }
+
+test('CYKF offers only the retained entries for each reporting point and runway', () => {
+  const expected = {
+    Sunrise: { '08': ['FINAL'], '14': ['RDW', 'RB'], '26': ['LDW', 'RDW'], '32': ['LDW'] },
+    Maryhill: { '08': ['LDW'], '14': ['LDW', 'LB'], '26': ['RDW', 'RB'], '32': ['RDW'] },
+    Dumfries: { '08': ['RDW', 'RB'], '14': ['RDW'], '26': ['LDW', 'LB'], '32': ['LB', 'FINAL'] },
+  };
+  for (const [arrival, runways] of Object.entries(expected)) {
+    for (const [runway, ids] of Object.entries(runways)) {
+      const scenario = `${arrival} RWY ${runway}`;
+      assert.deepEqual(cykf.optionsFor(arrival, runway).map(option => option.id), ids, scenario);
+      for (const { id } of cykf.entries) {
+        const route = cykf.routeFor(arrival, runway, id);
+        if (!ids.includes(id)) {
+          assert.equal(route, undefined, `${scenario} ${id}`);
+          continue;
+        }
+        assert.equal(route.authority, 'ATC assignment required');
+        const [inbound, positioning, circuit] = route.sections;
+        const distance = ([x, y], [u, v]) => Math.hypot(x - u, y - v);
+        assert.deepEqual(inbound.points[0], points[arrival].route_via);
+        assert.ok(distance(inbound.points.at(-1), positioning.points[0]) < 1e-9);
+        assert.ok(distance(positioning.points.at(-1), circuit.points[0]) < 1e-9);
+        assert.ok(distance(circuit.points.at(-1), cykf.runways[runway].threshold) < 1e-9);
+      }
+    }
+  }
+});
+
+test('CYKF base approaches turn smoothly in one direction onto a perpendicular base leg', () => {
+  const vector = ([x, y], [u, v]) => [u - x, v - y];
+  const cross = ([x, y], [u, v]) => x * v - y * u;
+  const dot = ([x, y], [u, v]) => x * u + y * v;
+  for (const [key, route] of Object.entries(routes)) {
+    if (route.kind !== 'base') continue;
+    const { threshold, end } = cykf.runways[key.split('_')[1]];
+    const runway = vector(threshold, end);
+    const [arrival, turn, circuit] = route.sections.map(section => section.points);
+    assert.deepEqual(circuit[0], route.join);
+    const base = vector(circuit[0], circuit[1]);
+    const final = vector(circuit.at(-2), threshold);
+    assert.ok(Math.abs(dot(runway, base)) < 1e-9, key);
+    assert.equal(Math.sign(cross(base, runway)), route.side === 'L' ? 1 : -1, key);
+    assert.ok(Math.abs(cross(runway, final)) < 1e-9 && dot(runway, final) > 0, key);
+
+    const path = [...arrival, ...turn.slice(1), circuit[1]];
+    const legs = path.slice(1).map((point, index) => vector(path[index], point));
+    const direction = Math.sign(cross(legs[0], base));
+    for (let i = 1; i < legs.length; i++) {
+      const angle = Math.atan2(cross(legs[i - 1], legs[i]), dot(legs[i - 1], legs[i]));
+      assert.ok(direction * angle >= -1e-9 && Math.abs(angle) < Math.PI / 18, key);
+      assert.ok(dot(legs[0], legs[i]) > 0, key);
+    }
+  }
+});
 
 test('CYKF Maryhill 26 right downwind preserves the illustrative west-offset direct join', () => {
   const route = cykf.routeFor('Maryhill', '26', 'RDW');

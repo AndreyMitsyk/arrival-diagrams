@@ -1,8 +1,8 @@
 import { cygd } from './airports/cygd.js?v=7';
 import { cyhs } from './airports/cyhs.js';
-import { cykf } from './airports/cykf.js?v=9';
+import { cykf } from './airports/cykf.js?v=10';
 import { cysa } from './airports/cysa.js?v=7';
-import { createChart, phases } from './chart.js?v=4';
+import { createChart, phases } from './chart.js?v=5';
 import { airportImagery } from './imagery.js?v=2';
 
 const airports = { CYKF: cykf, CYSA: cysa, CYGD: cygd, CYHS: cyhs };
@@ -108,7 +108,7 @@ function updateMatrix() {
 function render() {
   const options = airport.optionsFor(selected.arrival, selected.runway);
   if (!options.some(option => option.id === selected.entry)) {
-    selected.entry = airport.defaultEntry(selected.runway);
+    selected.entry = airport.defaultEntry(selected.runway, selected.arrival);
   }
   setOptions(controls.entry, options, selected.entry);
 

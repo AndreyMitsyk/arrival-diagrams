@@ -173,8 +173,9 @@ export function createChart(map, content, controls, { layer, onStatus }) {
       transform: `translate(${thresholdX},${thresholdY}) rotate(${bearing})`,
     });
 
+    const labelToLeft = x => x > width * 0.54;
     function label([x, y], text, [dx, dy], color) {
-      const alignRight = x > width * 0.54;
+      const alignRight = labelToLeft(x);
       svgElement(content, 'text', {
         x: x + (alignRight ? -dx : dx),
         y: y + dy,
@@ -185,7 +186,10 @@ export function createChart(map, content, controls, { layer, onStatus }) {
     }
 
     const runwayLabel = grass ? `RWY ${runwayId} · grass` : `RWY ${runwayId}`;
-    label([thresholdX, thresholdY], runwayLabel, [12, -13], '#18363d');
+    // Place the label on the side that slopes away from the extended centreline.
+    const risesToRight = (endX - thresholdX) * (endY - thresholdY) < 0;
+    const below = risesToRight !== labelToLeft(thresholdX);
+    label([thresholdX, thresholdY], runwayLabel, [6, below ? 23 : -13], '#18363d');
     for (const marker of route.markers) {
       const [x, y] = project(marker.point);
       const { color } = phases[marker.style];
@@ -227,11 +231,13 @@ export function createChart(map, content, controls, { layer, onStatus }) {
     const width = map.clientWidth;
     const height = map.clientHeight;
     const padding = width < 460 ? 82 : 148;
+    // Leave room for the marker radius above the zoom buttons at Fit.
+    const verticalPadding = 2 * (controls.in.offsetHeight + 20);
     camera = {
       width,
       height,
       centre: [(minX + maxX) / 2, (minY + maxY) / 2],
-      scale: Math.min((width - padding) / (maxX - minX), (height - 106) / (maxY - minY)),
+      scale: Math.min((width - padding) / (maxX - minX), (height - verticalPadding) / (maxY - minY)),
       zoom: 1,
       pan: [0, 0],
     };
