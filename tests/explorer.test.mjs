@@ -7,11 +7,13 @@ import { cyhs } from '../docs/airports/cyhs.js';
 import { cykf } from '../docs/airports/cykf.js';
 import { points, routes } from '../docs/airports/cykf-data.js';
 import { cysa } from '../docs/airports/cysa.js';
-import { phases } from '../docs/chart.js';
+import { cytb } from '../docs/airports/cytb.js';
+import { cyvv } from '../docs/airports/cyvv.js';
+import { phases, runwayLabel } from '../docs/chart.js';
 import { projectLocal } from '../docs/geography.js';
 import { airportImagery } from '../docs/imagery.js';
 
-for (const [airport, expectedCount] of [[cykf, 19], [cysa, 45], [cygd, 66], [cyhs, 44]]) {
+for (const [airport, expectedCount] of [[cykf, 19], [cysa, 45], [cygd, 66], [cyhs, 44], [cytb, 70], [cyvv, 44]]) {
   test(`${airport.id} catalog supplies drawable geometry for every offered entry`, () => {
     let count = 0;
     for (const runway of airport.runwayIds) {
@@ -257,6 +259,137 @@ test('CYHS runway 19 places downwind west and distinguishes the two midfield ent
   assert.match(cyhs.routeFor('N', '27', 'MFC').conditions.join('\n'), /120 ft displaced landing threshold for runway 27/);
 });
 
+test('runway labels identify grass and gravel without changing paved runway numbers', () => {
+  assert.equal(runwayLabel('05', cygd.runways['05']), '05 · grass');
+  assert.equal(runwayLabel('14', cytb.runways['14']), '14 · grass');
+  assert.equal(runwayLabel('08', cytb.runways['08']), '08');
+  assert.equal(runwayLabel('11', cyvv.runways['11']), '11 · gravel');
+  assert.equal(runwayLabel('27', { surface: 'asphalt' }), '27');
+});
+
+test('CYTB preserves physical strips, landing thresholds and runway-specific CFS notes', () => {
+  const expected = [
+    ['02', 14, 2348, 100, 'grass'],
+    ['08', 75, 5504, 0, undefined],
+    ['14', 140, 2258, 300, 'grass'],
+    ['20', 194, 2348, 100, 'grass'],
+    ['26', 255, 5504, 999, undefined],
+    ['32', 320, 2258, 100, 'grass'],
+  ];
+  const feet = (a, b) => Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) * 6076.12);
+  assert.equal(cytb.elevationFtAsl, 893);
+  assert.equal(cytb.strips.length, 3);
+  assert.deepEqual(cytb.runwayIds, expected.map(([id]) => id));
+  for (const [id, mag, length, displacement, surface] of expected) {
+    const runway = cytb.runways[id];
+    assert.equal(runway.mag, mag);
+    assert.equal(runway.normal, 'L');
+    assert.equal(runway.surface, surface);
+    assert.equal(feet(runway.rawThreshold, runway.end), length);
+    assert.equal(feet(runway.rawThreshold, runway.threshold), displacement);
+    assert.equal(feet(runway.threshold, runway.end), length - displacement);
+    const notes = cytb.routeFor('N', id, 'MFC').conditions.join('\n');
+    assert.match(notes, /CYTB CFS edition reviewed · 29 Oct to 24 Dec 2026/);
+    assert.match(notes, /123\.0 MHz within 5 NM up to 3,900 ft ASL/);
+    assert.match(notes, /AIP Canada checklist for 10 to 24 Dec 2026/);
+    assert.equal(/no winter maintenance.*soft in spring or when wet/.test(notes), surface === 'grass');
+    assert.equal(notes.includes('trees east of runway 26'), id === '26');
+    if (displacement) assert.ok(notes.includes(`${displacement} ft displaced landing threshold for runway ${id}`));
+    else assert.doesNotMatch(notes, /displaced landing threshold/);
+  }
+});
+
+test('CYTB uses left circuits, distinct high and level crossings, and aligned finals', () => {
+  assert.deepEqual(cytb.optionsFor('N', '26').map(option => option.id), ['MFC']);
+  assert.deepEqual(cytb.optionsFor('S', '26').map(option => option.id), ['MFC', 'DW']);
+  const north = cytb.routeFor('N', '26', 'MFC');
+  const south = cytb.routeFor('S', '26', 'MFC');
+  assert.deepEqual(north.phases.map(phase => phase.style), ['crossing', 'circuit']);
+  assert.deepEqual(south.phases.map(phase => phase.style), ['high', 'descent', 'crossing', 'circuit']);
+  const [start, join] = cytb.routeFor('S', '26', 'DW').sections[1].points;
+  assert.ok(start[1] < cytb.runways['26'].threshold[1] && join[0] > start[0]);
+  assert.deepEqual(cytb.optionsFor('NW', '14').map(option => option.id), ['MFC', 'FIN']);
+
+  checkFinalAlignment(cytb);
+});
+
+test('CYVV models both Wiarton strips and scopes notices to the affected runways', () => {
+  const expected = [
+    ['05', 54, 5028, undefined, 'J7607/26'],
+    ['11', 114, 3458, 'gravel', 'J8118/26'],
+    ['23', 234, 5028, undefined, 'J8119/26'],
+    ['29', 294, 3458, 'gravel', undefined],
+  ];
+  assert.equal(cyvv.elevationFtAsl, 728);
+  assert.deepEqual(cyvv.runwayIds, expected.map(([id]) => id));
+  assert.equal(cyvv.strips.length, 2);
+  for (const [id, mag, length, surface, notice] of expected) {
+    const { rawThreshold, threshold, end, direction, normal } = cyvv.runways[id];
+    assert.equal(cyvv.runways[id].mag, mag);
+    assert.equal(cyvv.runways[id].surface, surface);
+    assert.equal(normal, 'L');
+    assert.deepEqual(rawThreshold, threshold);
+    assert.equal(Math.round(Math.hypot(end[0] - threshold[0], end[1] - threshold[1]) * 6076.12), length);
+    const route = cyvv.routeFor('N', id, 'MFC');
+    const notes = route.conditions.join('\n');
+    assert.match(notes, /CYVV CFS edition reviewed · 29 Oct to 24 Dec 2026/);
+    assert.match(notes, /wildlife.*bird activity from March through November/);
+    assert.equal(notes.includes('J7505/26'), id === '05' || id === '23');
+    assert.equal(notes.match(/J(?:7607|8118|8119)\/26/)?.[0], notice);
+    const [start, finish] = route.sections.filter(section => section.style === 'circuit')[1].points;
+    const [dx, dy] = direction;
+    assert.ok(dx * (start[1] - threshold[1]) - dy * (start[0] - threshold[0]) > 0);
+    assert.ok(dx * (finish[0] - start[0]) + dy * (finish[1] - start[1]) < 0);
+  }
+  checkFinalAlignment(cyvv);
+});
+
+test('CYVV separates MF reports from entry choices without airport advisory information', () => {
+  assert.match(cyvv.operations, /Uncontrolled \/ MF/);
+  assert.deepEqual(cyvv.optionsFor('SE', '05').map(o => o.id), ['MFC']);
+  assert.deepEqual(cyvv.optionsFor('NW', '05').map(o => o.id), ['MFC', 'DW']);
+  assert.deepEqual(cyvv.optionsFor('W', '11').map(o => o.id), ['MFC', 'FIN']);
+  const high = cyvv.routeFor('NW', '05', 'MFC');
+  assert.deepEqual(high.phases.map(p => p.style), ['high', 'descent', 'crossing', 'circuit']);
+  const direct = cyvv.routeFor('NW', '05', 'DW');
+  const straight = cyvv.routeFor('W', '11', 'FIN');
+  assert.equal(direct.authority, 'Conditional entry concept');
+  assert.match(straight.conditions.join(' '), /discouraged when other aircraft/);
+  for (const route of [high, direct, straight]) {
+    const notes = route.conditions.join('\n');
+    assert.match(notes, /122\.2 MHz within 5 NM up to 3,700 ft ASL/);
+    assert.match(notes, /no airport advisory information/);
+    assert.match(notes, /602\.101.*before entering the MF area/);
+    assert.match(notes, /IFR aircraft/);
+    assert.doesNotMatch(notes, /\bATF\b/);
+  }
+});
+
+function checkFinalAlignment(airport) {
+  for (const id of airport.runwayIds) {
+    const { threshold, direction } = airport.runways[id];
+    for (const { id: arrival } of airport.arrivals) {
+      for (const entry of airport.optionsFor(arrival, id)) {
+        const { sections } = airport.routeFor(arrival, id, entry.id);
+        for (let i = 1; i < sections.length; i++) {
+          const [x, y] = sections[i - 1].points.at(-1);
+          const [u, v] = sections[i].points[0];
+          assert.ok(Math.hypot(x - u, y - v) < 1e-9);
+        }
+        const final = sections.at(-1);
+        assert.equal(final.style, 'final');
+        const [before, after] = final.points.map(([x, y]) => {
+          const dx = x - threshold[0];
+          const dy = y - threshold[1];
+          assert.ok(Math.abs(dx * direction[1] - dy * direction[0]) < 1e-9);
+          return dx * direction[0] + dy * direction[1];
+        });
+        assert.ok(before < 0 && after >= 0);
+      }
+    }
+  }
+}
+
 test('CYKF imagery projection matches the legacy reporting points', () => {
   const coordinates = {
     Maryhill: [43 + 32 / 60 + 4 / 3600, -(80 + 23 / 60 + 27 / 3600)],
@@ -273,7 +406,7 @@ test('CYKF imagery projection matches the legacy reporting points', () => {
 });
 
 test('bundled aerial images cover the runway ends for all airports', () => {
-  for (const airport of [cykf, cysa, cygd, cyhs]) {
+  for (const airport of [cykf, cysa, cygd, cyhs, cytb, cyvv]) {
     const { url, bounds: [west, south, east, north] } = airportImagery[airport.id];
     assert.ok(statSync(new URL(url)).isFile(), airport.id);
     const [minX, minY] = projectLocal(airport.origin, south, west);

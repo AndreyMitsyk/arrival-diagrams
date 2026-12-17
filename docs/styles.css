@@ -201,6 +201,8 @@ h3 {
 .active-runway { stroke: #364f56; stroke-width: 10; }
 .other-runway.grass-runway { stroke: #8eac79; }
 .active-runway.grass-runway { stroke: #477437; }
+.other-runway.gravel-runway { stroke: #b99670; }
+.active-runway.gravel-runway { stroke: #80502a; }
 .runway-centre { stroke: #fff; stroke-width: 1; stroke-dasharray: 4 3; }
 .threshold { stroke: #153c45; stroke-width: 2; }
 .track { stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
@@ -317,7 +319,7 @@ tbody td button:hover, .zoom button:enabled:hover { background: #eaf4f0; }
 
 @media (max-width: 58rem) {
   .shell { width: calc(100% - 2rem); }
-  .workspace { grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr); gap: 0.85rem; }
+  .workspace { gap: 0.85rem; }
 }
 
 @media (max-width: 44rem) {

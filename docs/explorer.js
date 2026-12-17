@@ -2,10 +2,12 @@ import { cygd } from './airports/cygd.js?v=7';
 import { cyhs } from './airports/cyhs.js';
 import { cykf } from './airports/cykf.js?v=10';
 import { cysa } from './airports/cysa.js?v=7';
-import { createChart, phases } from './chart.js?v=5';
-import { airportImagery } from './imagery.js?v=2';
+import { cytb } from './airports/cytb.js';
+import { cyvv } from './airports/cyvv.js';
+import { createChart, phases, runwayLabel } from './chart.js?v=7';
+import { airportImagery } from './imagery.js?v=4';
 
-const airports = { CYKF: cykf, CYSA: cysa, CYGD: cygd, CYHS: cyhs };
+const airports = { CYKF: cykf, CYSA: cysa, CYGD: cygd, CYHS: cyhs, CYTB: cytb, CYVV: cyvv };
 const byId = id => document.getElementById(id);
 const controls = {
   airport: byId('airport'),
@@ -53,7 +55,7 @@ function setOptions(select, items, value) {
 }
 
 function circuitHand(runway) {
-  return runway.normal === 'L' ? 'Left-hand' : 'Right-hand';
+  return runway.normal === 'L' ? 'Left' : 'Right';
 }
 
 function updateAirport() {
@@ -64,7 +66,7 @@ function updateAirport() {
   setOptions(controls.arrival, airport.arrivals, selected.arrival);
   setOptions(controls.runway, airport.runwayIds.map(id => ({
     id,
-    label: `${id} · ${circuitHand(airport.runways[id])} circuit`,
+    label: `${runwayLabel(id, airport.runways[id])} · ${circuitHand(airport.runways[id])} circuit`,
   })), selected.runway);
 }
 
@@ -118,7 +120,7 @@ function render() {
   const route = airport.routeFor(selected.arrival, selected.runway, selected.entry);
   const circuitAltitudeFtAsl = airport.elevationFtAsl + exampleCircuitHeightFt;
   const roundedAltitude = Math.round(circuitAltitudeFtAsl / 100) * 100;
-  const context = `${airport.id}  ·  ${arrival.label} arrival  ·  RWY ${selected.runway}  ·  Example circuit altitude ≈ ${formatFeet.format(roundedAltitude)} ft ASL`;
+  const context = `${airport.id}  ·  ${arrival.label} arrival  ·  RWY ${runwayLabel(selected.runway, runway)}  ·  Example circuit altitude ≈ ${formatFeet.format(roundedAltitude)} ft ASL`;
   byId('scenario-context').textContent = context;
   byId('scenario-title').textContent = entry.label;
   const authority = byId('scenario-status');
@@ -127,7 +129,7 @@ function render() {
   byId('map-description').textContent = `${context}. ${entry.label}. ${route.description} North is up. When zoomed in, drag or use the arrow keys to pan.`;
   byId('route-description').textContent = route.description;
   const conditions = [
-    `Runway ${selected.runway} · ${runway.mag}° magnetic in the reference data · ${circuitHand(runway)} normal circuit.`,
+    `Runway ${selected.runway} · ${runway.mag}° magnetic in the reference data · ${circuitHand(runway)}-hand normal circuit.`,
     `The example uses the TC AIM light-aeroplane circuit height of ${formatFeet.format(exampleCircuitHeightFt)} ft above the CFS aerodrome elevation of ${formatFeet.format(airport.elevationFtAsl)} ft ASL. The example altitude is rounded to the nearest 100 ft.`,
     ...route.conditions,
   ];

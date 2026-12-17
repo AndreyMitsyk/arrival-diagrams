@@ -17,4 +17,12 @@ export const airportImagery = {
     url: new URL('./imagery/cyhs.jpg', import.meta.url).href,
     bounds: [-81.30005154639176, 44.01499999999999, -80.82994845360825, 44.29999999999999],
   },
+  CYTB: {
+    url: new URL('./imagery/cytb.jpg', import.meta.url).href,
+    bounds: [-81.016999999999982, 42.786000000000001, -80.476999999999975, 43.066000000000003],
+  },
+  CYVV: {
+    url: new URL('./imagery/cyvv.jpg', import.meta.url).href,
+    bounds: [-81.379000000000005, 44.604000000000006, -80.838999999999999, 44.884000000000007],
+  },
 };

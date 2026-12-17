@@ -1,5 +1,13 @@
 import { projectLocal } from './geography.js';
 
+function unpaved({ surface }) {
+  return surface === 'grass' || surface === 'gravel';
+}
+
+export function runwayLabel(id, runway) {
+  return unpaved(runway) ? `${id} · ${runway.surface}` : id;
+}
+
 export const phases = {
   arrival: { label: 'Illustrative arrival', color: '#7456a9', dash: '8 6' },
   reposition: { label: 'Positioning', color: '#394978' },
@@ -141,15 +149,16 @@ export function createChart(map, content, controls, { layer, onStatus }) {
       drawLine(grid, [[0, y], [width, y]], {});
     }
 
-    for (const strip of strips) {
-      const surface = strip.surface === 'grass' ? ' grass-runway' : '';
-      drawLine(content, [project(strip.threshold), project(strip.end)], { class: `runway other-runway${surface}` });
+    function drawRunway(strip, state) {
+      const surface = unpaved(strip) ? ` ${strip.surface}-runway` : '';
+      const ends = [project(strip.rawThreshold ?? strip.threshold), project(strip.end)];
+      drawLine(content, ends, { class: `runway ${state}-runway${surface}` });
+      return ends;
     }
 
-    const grass = runway.surface === 'grass';
-    const runwayEnds = [project(runway.rawThreshold ?? runway.threshold), project(runway.end)];
-    drawLine(content, runwayEnds, { class: grass ? 'runway active-runway grass-runway' : 'runway active-runway' });
-    if (!grass) drawLine(content, runwayEnds, { class: 'runway-centre' });
+    for (const strip of strips) drawRunway(strip, 'other');
+    const runwayEnds = drawRunway(runway, 'active');
+    if (!unpaved(runway)) drawLine(content, runwayEnds, { class: 'runway-centre' });
 
     const tracks = route.sections.map(({ style, points }) => ({ ...phases[style], points: points.map(project) }));
     for (const track of tracks) {
@@ -174,22 +183,34 @@ export function createChart(map, content, controls, { layer, onStatus }) {
     });
 
     const labelToLeft = x => x > width * 0.54;
+    const labels = [];
+    const bottomLimit = height - controls.in.offsetHeight - 18;
     function label([x, y], text, [dx, dy], color) {
-      const alignRight = labelToLeft(x);
-      svgElement(content, 'text', {
-        x: x + (alignRight ? -dx : dx),
-        y: y + dy,
-        'text-anchor': alignRight ? 'end' : 'start',
-        class: 'map-label',
-        fill: color,
-      }, text);
+      const node = svgElement(content, 'text', { class: 'map-label', fill: color }, text);
+      const size = node.getComputedTextLength();
+      let left = labelToLeft(x) ? x - dx - size : x + dx;
+      if (zoom === 1) left = Math.max(5, Math.min(left, width - size - 5));
+      const right = left + size;
+      let baseline = y + dy;
+      // Short runways can put the threshold and both midfield labels on top of each other.
+      const overlaps = other => left < other.right + 4 && right + 4 > other.left
+        && Math.abs(baseline - other.baseline) < 18;
+      while (labels.some(overlaps)) baseline += dy < 0 ? -18 : 18;
+      if (zoom === 1 && baseline > bottomLimit) {
+        // Reflect the label above its marker, leaving room for the text height.
+        baseline = y - dy - 8;
+        while (labels.some(overlaps)) baseline -= 18;
+      }
+      labels.push({ left, right, baseline });
+      node.setAttribute('x', left);
+      node.setAttribute('y', baseline);
     }
 
-    const runwayLabel = grass ? `RWY ${runwayId} · grass` : `RWY ${runwayId}`;
+    const labelText = `RWY ${runwayLabel(runwayId, runway)}`;
     // Place the label on the side that slopes away from the extended centreline.
     const risesToRight = (endX - thresholdX) * (endY - thresholdY) < 0;
     const below = risesToRight !== labelToLeft(thresholdX);
-    label([thresholdX, thresholdY], runwayLabel, [6, below ? 23 : -13], '#18363d');
+    label([thresholdX, thresholdY], labelText, [6, below ? 23 : -13], '#18363d');
     for (const marker of route.markers) {
       const [x, y] = project(marker.point);
       const { color } = phases[marker.style];
@@ -220,7 +241,7 @@ export function createChart(map, content, controls, { layer, onStatus }) {
     const points = [
       ...route.sections.flatMap(section => section.points),
       ...route.markers.map(marker => marker.point),
-      ...strips.flatMap(strip => [strip.threshold, strip.end]),
+      ...strips.flatMap(strip => [strip.rawThreshold ?? strip.threshold, strip.end]),
     ];
     const xs = points.map(point => point[0]);
     const ys = points.map(point => point[1]);
